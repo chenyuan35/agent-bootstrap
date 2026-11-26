@@ -1,9 +1,6 @@
 name: DSH Cloud Compute Smoke Test
 
 on:
-  push:
-    branches:
-      - gha-cloud-smoke-20261127
   workflow_dispatch:
 
 permissions:
