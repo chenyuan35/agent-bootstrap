@@ -1,12 +1,12 @@
 {
-  "allocated_bytes": 201326592,
+  "allocated_bytes": 268435456,
   "cpu_count": 4,
   "id": "sx-20261127",
   "kind": "memory_checksum",
-  "request_sha256": "9c27b6a05a56556f1e5fbe9272863cddf71f3ff701db181e8b6b23068e3f3844",
-  "run_id": "45856595275",
+  "request_sha256": "65698d83052b175e3f3a8522d6de2eab7e697536580d8d7aa680db44c6dfd409",
+  "run_id": "45857590601",
   "runner": "Linux",
-  "sha256": "f25ecd883a1a38306eb77f0315858818d6c5202ede5e0876c7068a23cc148fdc",
-  "size_mib": 192,
+  "sha256": "f849ce0dfe11199c1913fd1b3c7ef7e6ecb303ec847e8b881e8fbabbf79f34ef",
+  "size_mib": 256,
   "status": "PASS"
 }
