@@ -1,0 +1,58 @@
+name: DSH Cloud Compute Smoke Test
+
+on:
+  push:
+    branches:
+      - gha-cloud-smoke-20261127
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compute:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Inspect runner and perform memory test
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import pathlib
+          import platform
+          from datetime import datetime, timezone
+          pathlib.Path("out").mkdir(exist_ok=True)
+          buf = bytearray(64 * 1024 * 1024)
+          for i in range(0, len(buf), 4096):
+              buf[i] = i // 4096 % 251
+          digest = hashlib.sha256(buf).hexdigest()
+          def read_cgroup(path):
+              try:
+                  return pathlib.Path(path).read_text().strip()
+              except OSError:
+                  return None
+          result = {
+              "status": "PASS",
+              "utc": datetime.now(timezone.utc).isoformat(),
+              "runner_os": os.getenv("RUNNER_OS"),
+              "runner_arch": os.getenv("RUNNER_ARCH"),
+              "python": platform.python_version(),
+              "cpu_count": os.cpu_count(),
+              "memory_cgroup_limit": read_cgroup("/sys/fs/cgroup/memory.max"),
+              "memory_cgroup_current": read_cgroup("/sys/fs/cgroup/memory.current"),
+              "sample_bytes": len(buf),
+              "sample_sha256": digest,
+              "run_id": os.getenv("GITHUB_RUN_ID")
+          }
+          pathlib.Path("out/compute.json").write_text(json.dumps(result, indent=2) + "\n")
+          print(json.dumps(result, indent=2))
+          PY
+      - name: Upload compute result
+        uses: actions/upload-artifact@v4
+        with:
+          name: dsh-cloud-smoke-result
+          path: out/compute.json
+          retention-days: 1
