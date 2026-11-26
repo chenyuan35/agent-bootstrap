@@ -1,0 +1,66 @@
+name: DSH SX Cloud Offload E2E
+
+on:
+  push:
+    branches: [gha-cloud-smoke-20261127]
+    paths:
+      - 'dsh-offload/requests/*.json'
+
+permissions:
+  contents: write
+
+jobs:
+  offload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compute bounded request
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import pathlib
+          import platform
+          request = pathlib.Path("dsh-offload/requests/sx-20261127.json")
+          raw = request.read_bytes()
+          task = json.loads(raw)
+          assert task.get("id") == "sx-20261127" and task.get("kind") == "memory_checksum"
+          mib = int(task.get("size_mib", 0))
+          assert 1 <= mib <= 384, "unsafe request size"
+          payload = bytearray(mib * 1024 * 1024)
+          for i in range(0, len(payload), 4096):
+              payload[i] = (i // 4096) % 251
+          output = {
+              "id": task["id"],
+              "status": "PASS",
+              "kind": task["kind"],
+              "size_mib": mib,
+              "allocated_bytes": len(payload),
+              "sha256": hashlib.sha256(payload).hexdigest(),
+              "request_sha256": hashlib.sha256(raw).hexdigest(),
+              "runner": platform.system(),
+              "cpu_count": os.cpu_count(),
+              "run_id": os.getenv("GITHUB_RUN_ID")
+          }
+          dest = pathlib.Path("dsh-offload/results/sx-20261127.json")
+          dest.parent.mkdir(parents=True, exist_ok=True)
+          dest.write_text(json.dumps(output, sort_keys=True, indent=2) + "\n")
+          print(json.dumps(output, sort_keys=True))
+          PY
+      - name: Archive output
+        uses: actions/upload-artifact@v4
+        with:
+          name: sx-20261127-result
+          path: dsh-offload/results/sx-20261127.json
+          retention-days: 1
+      - name: Return result to isolated test branch
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dsh-offload/results/sx-20261127.json
+          git commit -m "ci: return SX offload test result"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
